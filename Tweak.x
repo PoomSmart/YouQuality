@@ -15,11 +15,11 @@
 @end
 
 NSString *YouQualityUpdateNotification = @"YouQualityUpdateNotification";
-NSString *currentQualityLabel = @"N/A";
+NSString *currentQualityLabel = @"Auto";
 
 static void setButtonStyle(YTQTMButton *button) {
     button.titleLabel.numberOfLines = 3;
-    [button setTitle:@"Auto" forState:UIControlStateNormal];
+    [button setTitle:currentQualityLabel forState:UIControlStateNormal];
 }
 
 %group Video
@@ -103,18 +103,30 @@ NSString *getCompactQualityLabel(MLFormat *format) {
 
 %group Bottom
 
+static void initializeBottomYouQuality(YTInlinePlayerBarContainerView *view) {
+    if (!view) return;
+    setButtonStyle(view.overlayButtons[TweakKey]);
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center removeObserver:view name:YouQualityUpdateNotification object:nil];
+    [center addObserver:view selector:@selector(updateYouQualityButton:) name:YouQualityUpdateNotification object:nil];
+}
+
 %hook YTInlinePlayerBarContainerView
 
 - (id)init {
     self = %orig;
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(updateYouQualityButton:) name:YouQualityUpdateNotification object:nil];
-    setButtonStyle(self.overlayButtons[TweakKey]);
+    initializeBottomYouQuality(self);
+    return self;
+}
+
+- (id)initWithParentResponder:(id)parentResponder {
+    self = %orig;
+    initializeBottomYouQuality(self);
     return self;
 }
 
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self name:YouQualityUpdateNotification object:nil];
-    setButtonStyle(self.overlayButtons[TweakKey]);
     %orig;
 }
 
